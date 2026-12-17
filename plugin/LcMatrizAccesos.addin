@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Life City · Matriz de accesos</Name>
+    <Assembly>LcMatrizAccesos\LcMatrizAccesos.dll</Assembly>
+    <FullClassName>LcMatrizAccesos.App</FullClassName>
+    <AddInId>B7E3F2A4-5C61-4D8E-9A2B-1F0C6D7E8A93</AddInId>
+    <VendorId>JDVB</VendorId>
+    <VendorDescription>Life City BIM — matriz de niveles de acceso del CDE, publicada al BIM Hub</VendorDescription>
+  </AddIn>
+</RevitAddIns>

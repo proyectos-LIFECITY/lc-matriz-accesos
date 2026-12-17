@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matriz de niveles de acceso · Coordinación BIM</title>
+<style>
+  :root{
+    --verde:#1f7a4d; --verde-2:#e8f3ec; --tinta:#1c2421; --gris:#5f6b66; --linea:#dfe5e2; --fondo:#f6f8f7;
+    --n0:#f1f3f2; --n1:#dbeafe; --n2:#fef3c7; --n3:#c7ecd6; --n4:#1f7a4d;
+    --t0:#9aa5a0; --t1:#1e40af; --t2:#92400e; --t3:#14532d; --t4:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--tinta);background:var(--fondo)}
+  header{background:#fff;border-bottom:1px solid var(--linea);padding:14px 24px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+  .marca{font-weight:700;color:var(--verde);letter-spacing:.02em;font-size:12px;text-transform:uppercase}
+  h1{margin:2px 0 0;font-size:20px}
+  .meta{color:var(--gris);font-size:12.5px}
+  .acciones{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  button,.btn{font:inherit;border:1px solid var(--linea);background:#fff;color:var(--tinta);border-radius:7px;padding:7px 12px;cursor:pointer}
+  button:hover{border-color:var(--verde)}
+  button.prim{background:var(--verde);border-color:var(--verde);color:#fff}
+  button.peq{padding:3px 8px;font-size:12px}
+  button:disabled{opacity:.5;cursor:default}
+  main{padding:18px 24px 60px;display:grid;gap:16px}
+  .card{background:#fff;border:1px solid var(--linea);border-radius:10px;padding:14px 16px}
+  .card h2{font-size:14px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em;color:var(--gris)}
+  .fila{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+  label{display:grid;gap:3px;font-size:12px;color:var(--gris)}
+  input,select{font:inherit;color:var(--tinta);border:1px solid var(--linea);border-radius:6px;padding:6px 8px;background:#fff}
+  .leyenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px}
+  .leyenda span{display:flex;align-items:center;gap:6px}
+  .chip{display:inline-grid;place-items:center;min-width:26px;height:22px;border-radius:5px;font-weight:700;font-size:12px}
+  .l0{background:var(--n0);color:var(--t0)} .l1{background:var(--n1);color:var(--t1)} .l2{background:var(--n2);color:var(--t2)}
+  .l3{background:var(--n3);color:var(--t3)} .l4{background:var(--n4);color:var(--t4)}
+  .tabla-wrap{overflow:auto;max-height:70vh;border:1px solid var(--linea);border-radius:8px}
+  table{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100%}
+  th,td{border-bottom:1px solid var(--linea);border-right:1px solid var(--linea);padding:4px 6px;background:#fff}
+  thead th{position:sticky;top:0;z-index:2;background:#fafbfa;vertical-align:bottom}
+  thead tr:nth-child(2) th{top:31px}
+  th.grupo{text-align:center;background:var(--verde-2);color:var(--verde);font-weight:600}
+  th.cont{min-width:36px;height:200px;padding:6px 4px;vertical-align:bottom;font-weight:600}
+  th.cont .vert{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:186px;margin:0 auto;display:block}
+  th.cont small{color:var(--gris);font-weight:400}
+  .fijo{position:sticky;left:0;z-index:1}
+  thead .fijo{z-index:3}
+  td.persona{min-width:300px}
+  td.persona input,td.persona select{padding:3px 5px;font-size:12.5px}
+  .p-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+  td.celda{text-align:center;cursor:pointer;user-select:none;padding:3px}
+  td.celda .chip{width:100%}
+  td.celda.manual .chip{box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+  td.celda:hover .chip{outline:2px solid var(--verde)}
+  td.rol{white-space:nowrap;text-align:center}
+  .rol-b{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11.5px;font-weight:600}
+  .rol-admin{background:#1c2421;color:#fff} .rol-editor{background:var(--n3);color:var(--t3)} .rol-visor{background:var(--n1);color:var(--t1)} .rol-no{background:var(--n0);color:var(--t0)}
+  .avisos{display:grid;gap:4px;font-size:13px}
+  .av-error{color:#b91c1c} .av-aviso{color:#92400e} .av-info{color:var(--gris)}
+  .vacío{padding:30px;text-align:center;color:var(--gris)}
+  .x{border:none;background:none;color:var(--gris);cursor:pointer;padding:0 4px;font-size:15px}
+  .x:hover{color:#b91c1c}
+  dialog{border:none;border-radius:12px;padding:0;max-width:760px;width:92vw;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  dialog .cuerpo{padding:18px 20px}
+  dialog h3{margin:0 0 10px}
+  dialog .pie{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--linea);background:#fafbfa}
+  pre{background:#0f1714;color:#d6f5e3;padding:10px 12px;border-radius:7px;overflow:auto;font-size:12px;white-space:pre-wrap}
+  .tabla-simple{width:100%;font-size:12.5px} .tabla-simple td,.tabla-simple th{border-right:none;padding:5px 6px;text-align:left}
+  .modo{font-size:11.5px;padding:2px 8px;border-radius:20px;background:var(--n0);color:var(--gris)}
+  .modo.on{background:var(--verde-2);color:var(--verde)}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:9px 16px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none}
+  .toast.on{opacity:1}
+  .hist{font-size:12.5px;color:var(--gris);display:grid;gap:3px}
+  /* Impresión / PDF para el hub */
+  .solo-print{display:none}
+  @media print{
+    @page{size:A3 landscape;margin:10mm}
+    body{background:#fff;font-size:11px}
+    header .acciones,.no-print,button,.x,dialog,.toast{display:none!important}
+    .solo-print{display:block}
+    main{padding:0}
+    .card{border:none;padding:0 0 8px}
+    .tabla-wrap{max-height:none;overflow:visible;border:none}
+    thead th{position:static}
+    .fijo{position:static}
+    td.persona input,td.persona select{border:none;padding:0;appearance:none;background:none}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="marca">Life City · BIM Management Hub</div>
+    <h1 id="titulo">Matriz de niveles de acceso</h1>
+    <div class="meta" id="meta"></div>
+  </div>
+  <div class="acciones">
+    <span class="modo" id="modo" title="">Local</span>
+    <button id="bImportar" title="Abrir un matriz.json (también puedes arrastrarlo a la página)">Abrir…</button>
+    <button id="bExportar">Descargar JSON</button>
+    <button id="bImprimir">PDF / Imprimir</button>
+    <button id="bGuardar" class="prim" hidden>Guardar</button>
+    <button id="bHub" class="prim">Enviar al hub</button>
+  </div>
+  <input type="file" id="archivo" accept=".json,application/json" hidden>
+</header>
+
+<main>
+  <section class="card no-print">
+    <h2>Proyecto</h2>
+    <div class="fila">
+      <label>Nombre<input id="pNombre" size="28"></label>
+      <label>Número<input id="pNumero" size="10"></label>
+      <label>Cliente<input id="pCliente" size="22"></label>
+      <label>Proyecto en el hub (slug)<input id="pSlug" size="26" placeholder="p. ej. calma-haven" list="dlProyectos"></label>
+      <datalist id="dlProyectos"></datalist>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="fila" style="justify-content:space-between;margin-bottom:10px">
+      <div class="leyenda" id="leyenda"></div>
+      <div class="fila no-print">
+        <button class="peq" id="bAddPart">+ Participante</button>
+        <button class="peq" id="bPegar">Pegar correos…</button>
+        <button class="peq" id="bAddCont">+ Contenedor</button>
+        <button class="peq" id="bPlantilla" title="Borra las celdas cambiadas a mano y deja la plantilla de cada función">Restablecer plantilla</button>
+      </div>
+    </div>
+    <div class="meta no-print" style="margin-bottom:8px">Clic en una celda sube el nivel, clic derecho lo baja. Las celdas con borde están cambiadas a mano; las demás siguen la plantilla de la función.</div>
+    <div class="tabla-wrap"><table id="tabla"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Validación</h2>
+    <div class="avisos" id="avisos"></div>
+  </section>
+
+  <section class="card">
+    <h2>Historial</h2>
+    <div class="hist" id="hist"></div>
+  </section>
+
+  <section class="card solo-print">
+    <div class="meta" id="pieImpresion"></div>
+  </section>
+</main>
+
+<dialog id="dlgHub">
+  <div class="cuerpo">
+    <h3>Enviar la matriz al BIM Hub</h3>
+    <p class="meta">El hub da permisos por proyecto: cada participante queda con el rol más alto que le da la matriz
+      (Edición o Gestión → <b>Editor</b>, Consulta o Revisión → <b>Visor</b>; <b>Propietario</b> solo si lo eliges a mano)
+      y con su <b>función</b>. La matriz completa se sube como plano PDF al grupo <b>Gestión BIM</b>. Nadie es retirado del proyecto.</p>
+    <div id="hubCuerpo"></div>
+  </div>
+  <div class="pie">
+    <button id="hubCerrar">Cerrar</button>
+    <button id="hubEnviar" class="prim" hidden>Enviar al hub</button>
+  </div>
+</dialog>
+
+<dialog id="dlgPegar">
+  <div class="cuerpo">
+    <h3>Pegar participantes</h3>
+    <p class="meta">Uno por línea: <code>correo; nombre; empresa; función</code>. Sirve copiar columnas de Excel (tabulado). La función puede ser el nombre (p. ej. "Diseño HVAC").</p>
+    <textarea id="txtPegar" rows="9" style="width:100%;font:12.5px Consolas,monospace"></textarea>
+  </div>
+  <div class="pie"><button id="pegarCerrar">Cancelar</button><button id="pegarOk" class="prim">Agregar</button></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="core.js"></script>
+<script>
+"use strict";
+const C = window.MatrizCore;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const LS = "lc-matriz-accesos";
+let M = null;
+let servidor = false;          // true con un anfitrión que guarda en disco y habla con el hub (Revit o matriz.mjs)
+let sucio = false;
+
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
+
+// ── Anfitriones ─────────────────────────────────────────
+// Revit: la página vive en GitHub Pages y se ve dentro de una ventana XAML (WebView2) del add-in LcMatrizAccesos.
+//        El add-in entrega los datos del modelo, guarda el archivo y hace las llamadas al hub con el token.
+// Servidor: node matriz.mjs abrir … (mismas operaciones por HTTP local).
+const HostRevit = (() => {
+  const wv = window.chrome && window.chrome.webview;
+  if (!wv) return null;
+  let n = 0; const pend = new Map();
+  wv.addEventListener("message", (e) => {
+    const r = e.data; const p = pend.get(r && r.id); if (!p) return;
+    pend.delete(r.id);
+    if (r.ok) p.ok(r.datos); else { const er = new Error(r.error || "error"); er.sinToken = !!r.sinToken; p.mal(er); }
+  });
+  const rpc = (tipo, datos) => new Promise((ok, mal) => { const id = ++n; pend.set(id, { ok, mal }); wv.postMessage({ id, tipo, datos }); });
+  return {
+    nombre: "Revit",
+    cargar: () => rpc("cargar"),
+    guardar: (matriz) => rpc("guardar", { matriz }),
+    hub: (method, path, body) => rpc("hub", { method, path, body }),
+    pdf: (slug, key) => rpc("pdf", { slug, key }),
+    json: (slug, key, obj) => rpc("json", { slug, key, obj }),
+    token: (token) => rpc("token", { token }),
+    abrir: (url) => rpc("abrir", { url }),
+  };
+})();
+const HostNode = {
+  nombre: "Servidor local",
+  async req(metodo, ruta, cuerpo) {
+    const r = await fetch(ruta, { method: metodo, cache: "no-store", headers: cuerpo ? { "Content-Type": "application/json" } : {}, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const er = new Error(j.error || r.statusText); er.sinToken = !!j.sinToken; throw er; }
+    return j;
+  },
+  cargar() { return this.req("GET", "/api/matriz").then((matriz) => ({ matriz, archivo: matriz._archivo })); },
+  guardar(matriz) { return this.req("PUT", "/api/matriz", matriz).then((m) => ({ archivo: m._archivo })); },
+  hub(method, path, body) { return this.req("POST", "/api/hub", { method, path, body }); },
+  pdf(slug, key) { return this.req("POST", "/api/pdf", { slug, key }); },
+  json(slug, key, obj) { return this.req("POST", "/api/json", { slug, key, obj }); },
+  token() { return Promise.reject(new Error("Define HUB_TOKEN antes de abrir matriz.mjs")); },
+  abrir(url) { window.open(url, "_blank"); return Promise.resolve(); },
+};
+let Host = null;
+
+// ── Carga ───────────────────────────────────────────────
+async function iniciar() {
+  if (HostRevit) {
+    Host = HostRevit;
+    const d = await HostRevit.cargar();          // { matriz (archivo existente o null), revit (export del modelo), archivo }
+    M = d.matriz && d.matriz.formato === "lc-matriz-accesos" ? d.matriz : null;
+    if (d.revit) M = C.unirRevit(M, d.revit);
+    if (!M) M = C.nueva();
+    M._archivo = d.archivo;
+    servidor = true;
+    await HostRevit.guardar(M).catch(() => {});
+  } else if (location.protocol.startsWith("http") && !/github\.io$/.test(location.hostname)) {
+    try { const d = await HostNode.cargar(); M = d.matriz; Host = HostNode; servidor = true; } catch {}
+  }
+  if (!M) { try { M = JSON.parse(localStorage.getItem(LS)); } catch {} }
+  if (!M || M.formato !== "lc-matriz-accesos") M = C.nueva();
+  $("#modo").textContent = Host ? "Conectada · " + Host.nombre : "Local (navegador)";
+  $("#modo").classList.toggle("on", servidor);
+  $("#modo").title = servidor ? "Guardar escribe " + (M._archivo || "matriz-accesos.json") + " y Enviar al hub publica" : "Se guarda en este navegador. Para enviar al hub, ábrela desde Revit (botón Matriz de accesos) o con matriz.mjs";
+  $("#bGuardar").hidden = !servidor;
+  render();
+  if (servidor) cargarProyectosHub();
+}
+
+// Lista de proyectos del hub para el campo slug (si hay token)
+async function cargarProyectosHub() {
+  try {
+    const me = await Host.hub("GET", "/api/me");
+    const dl = document.getElementById("dlProyectos");
+    dl.innerHTML = (me.projects || []).map((p) => `<option value="${esc(p.slug)}">${esc(p.name)}</option>`).join("");
+  } catch {}
+}
+
+function cambio() {
+  sucio = true;
+  if (!servidor) localStorage.setItem(LS, JSON.stringify(M));
+  render();
+}
+
+// ── Render ──────────────────────────────────────────────
+function render() {
+  const p = M.proyecto;
+  $("#titulo").textContent = "Matriz de niveles de acceso · " + (p.nombre || "Proyecto");
+  document.title = "Matriz de accesos · " + (p.nombre || "Proyecto");
+  $("#meta").textContent = [p.numero && "N.º " + p.numero, p.cliente, p.archivo && "Revit: " + p.archivo,
+    p.publicado && "Publicado " + new Date(p.publicado).toLocaleString("es-CO"), "Revisión " + (M.revision || 0)].filter(Boolean).join(" · ");
+  for (const [id, v] of [["#pNombre", p.nombre], ["#pNumero", p.numero], ["#pCliente", p.cliente], ["#pSlug", M.hub.slug]])
+    if (document.activeElement !== $(id)) $(id).value = v || "";
+
+  $("#leyenda").innerHTML = C.NIVELES.map((n) => `<span><b class="chip l${n.n}">${n.cod}</b>${n.nombre} <span class="meta">· ${n.desc}</span></span>`).join("");
+
+  renderTabla();
+  const av = C.validar(M);
+  $("#avisos").innerHTML = av.length ? av.map((a) => `<div class="av-${a.tipo}">${a.tipo === "error" ? "✖" : a.tipo === "aviso" ? "▲" : "ℹ"} ${esc(a.txt)}</div>`).join("")
+    : `<div class="av-info">✔ Sin observaciones</div>`;
+  $("#hist").innerHTML = (M.historial || []).slice().reverse().slice(0, 12)
+    .map((h) => `<div>${esc(new Date(h.fecha).toLocaleString("es-CO"))} — <b>${esc(h.evento)}</b> ${h.por ? "· " + esc(h.por) : ""} ${h.detalle ? "· " + esc(h.detalle) : ""}</div>`).join("") || "Sin movimientos";
+  $("#pieImpresion").textContent = `Generada ${new Date().toLocaleString("es-CO")} · Niveles: ` + C.NIVELES.map((n) => `${n.cod} ${n.nombre} (${n.desc})`).join(" · ");
+}
+
+function renderTabla() {
+  const conts = M.contenedores;
+  const grupos = Object.keys(C.TIPOS).map((t) => ({ t, cs: conts.filter((c) => c.tipo === t) })).filter((g) => g.cs.length);
+  const orden = grupos.flatMap((g) => g.cs);
+  if (!M.participantes.length && !orden.length) { $("#tabla").innerHTML = `<tr><td class="vacío">Publica desde Revit o agrega participantes y contenedores.</td></tr>`; return; }
+
+  let h = `<thead><tr><th class="fijo" rowspan="2" style="text-align:left">Participante</th>`;
+  h += grupos.map((g) => `<th class="grupo" colspan="${g.cs.length}">${C.TIPOS[g.t]}</th>`).join("");
+  h += `<th rowspan="2">Rol en el hub</th><th rowspan="2" class="no-print"></th></tr><tr>`;
+  h += orden.map((c) => `<th class="cont" title="${esc(c.nombre)} · ${esc(C.DISCIPLINAS[c.disciplina] || "")} · ${c.origen === "revit" ? "desde Revit" : "manual"}">
+      <span class="vert">${esc(c.nombre)} <small>${esc(C.DISCIPLINAS[c.disciplina] || "")}</small></span>
+      ${c.origen !== "revit" ? `<button class="x no-print" data-delcont="${esc(c.id)}" title="Quitar contenedor">×</button>` : ""}</th>`).join("");
+  h += `</tr></thead><tbody>`;
+
+  const fOpts = (sel) => `<option value="">— función —</option>` + Object.entries(C.FUNCIONES).map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${v}</option>`).join("");
+  const rOpts = (sel) => [["auto", "Rol automático"], ["visor", "Visor"], ["editor", "Editor"], ["admin", "Propietario"]]
+    .map(([k, v]) => `<option value="${k}" ${k === (sel || "auto") ? "selected" : ""}>${v}</option>`).join("");
+
+  M.participantes.forEach((p, i) => {
+    const rol = C.rolHub(M, p);
+    h += `<tr><td class="persona fijo"><div class="p-grid">
+        <input data-i="${i}" data-k="nombre" value="${esc(p.nombre)}" placeholder="Nombre">
+        <input data-i="${i}" data-k="email" value="${esc(p.email)}" placeholder="correo@empresa.com" type="email">
+        <input data-i="${i}" data-k="empresa" value="${esc(p.empresa)}" placeholder="Empresa">
+        <select data-i="${i}" data-k="funcion">${fOpts(p.funcion)}</select></div></td>`;
+    h += orden.map((c) => {
+      const n = C.nivel(M, p, c);
+      const nv = C.NIVELES[n];
+      return `<td class="celda ${C.esManual(M, p, c) ? "manual" : ""}" data-i="${i}" data-c="${esc(c.id)}" title="${esc(p.nombre || p.email)} → ${esc(c.nombre)}: ${nv.nombre}"><b class="chip l${n}">${nv.cod}</b></td>`;
+    }).join("");
+    h += `<td class="rol"><span class="rol-b rol-${rol || "no"}">${rol ? C.ROLES_HUB[rol] : "Sin acceso"}</span><br>
+        <select class="no-print" data-i="${i}" data-k="rolHub" style="font-size:11px;padding:1px 3px;margin-top:3px">${rOpts(p.rolHub)}</select></td>
+      <td class="no-print"><button class="x" data-delpart="${i}" title="Quitar participante">×</button></td></tr>`;
+  });
+  if (!M.participantes.length) h += `<tr><td class="vacío" colspan="${orden.length + 3}">Sin participantes. Usa “+ Participante” o “Pegar correos…”.</td></tr>`;
+  $("#tabla").innerHTML = h + "</tbody>";
+}
+
+// ── Edición ─────────────────────────────────────────────
+$("#tabla").addEventListener("click", (e) => {
+  const td = e.target.closest("td.celda");
+  if (td) return ajustar(td, +1);
+  const dc = e.target.closest("[data-delcont]");
+  if (dc) {
+    const c = M.contenedores.find((x) => x.id === dc.dataset.delcont);
+    if (c && confirm(`¿Quitar el contenedor "${c.nombre}"?`)) {
+      M.contenedores = M.contenedores.filter((x) => x !== c);
+      for (const k in M.accesos) if (k.endsWith("|" + c.id)) delete M.accesos[k];
+      cambio();
+    }
+    return;
+  }
+  const dp = e.target.closest("[data-delpart]");
+  if (dp) {
+    const p = M.participantes[+dp.dataset.delpart];
+    if (confirm(`¿Quitar a ${p.nombre || p.email} de la matriz? (no lo saca del hub)`)) {
+      for (const k in M.accesos) if (k.startsWith(String(p.email).toLowerCase() + "|")) delete M.accesos[k];
+      M.participantes.splice(+dp.dataset.delpart, 1);
+      cambio();
+    }
+  }
+});
+$("#tabla").addEventListener("contextmenu", (e) => {
+  const td = e.target.closest("td.celda");
+  if (td) { e.preventDefault(); ajustar(td, -1); }
+});
+function ajustar(td, d) {
+  const p = M.participantes[+td.dataset.i], c = M.contenedores.find((x) => x.id === td.dataset.c);
+  const n = (C.nivel(M, p, c) + d + 5) % 5;
+  const k = C.clave(p.email, c.id);
+  if (n === C.plantilla(p.funcion, c)) delete M.accesos[k]; else M.accesos[k] = n;
+  cambio();
+}
+$("#tabla").addEventListener("change", (e) => {
+  const el = e.target; if (!el.dataset.k) return;
+  const p = M.participantes[+el.dataset.i];
+  if (el.dataset.k === "email") {           // las celdas manuales van con el correo
+    const viejo = String(p.email || "").toLowerCase() + "|", nuevo = el.value.trim().toLowerCase() + "|";
+    for (const k of Object.keys(M.accesos)) if (k.startsWith(viejo)) { M.accesos[nuevo + k.slice(viejo.length)] = M.accesos[k]; delete M.accesos[k]; }
+    p.email = el.value.trim().toLowerCase();
+  } else p[el.dataset.k] = el.value;
+  cambio();
+});
+
+for (const [id, set] of [["#pNombre", (v) => (M.proyecto.nombre = v)], ["#pNumero", (v) => (M.proyecto.numero = v)],
+  ["#pCliente", (v) => (M.proyecto.cliente = v)], ["#pSlug", (v) => (M.hub.slug = v.trim().toLowerCase())]])
+  $(id).addEventListener("change", (e) => { set(e.target.value); cambio(); });
+
+$("#bAddPart").onclick = () => { M.participantes.push({ nombre: "", email: "", empresa: "", funcion: "", rolHub: "auto" }); cambio(); };
+$("#bAddCont").onclick = () => {
+  const nombre = prompt("Nombre del contenedor (p. ej. \"Modelo Fachadas\", \"Planos de taller\"):"); if (!nombre) return;
+  const tipo = (prompt("Tipo: modelo, planos o gestion", "modelo") || "modelo").toLowerCase().replace("gestión", "gestion");
+  const id = "m-" + nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString(36);
+  M.contenedores.push({ id, nombre, tipo: C.TIPOS[tipo] ? tipo : "modelo", disciplina: C.disciplinaDe(nombre), origen: "manual" });
+  cambio();
+};
+$("#bPlantilla").onclick = () => { if (confirm("¿Borrar todos los cambios hechos a mano y volver a la plantilla de cada función?")) { M.accesos = {}; cambio(); } };
+
+$("#bPegar").onclick = () => { $("#txtPegar").value = ""; $("#dlgPegar").showModal(); };
+$("#pegarCerrar").onclick = () => $("#dlgPegar").close();
+$("#pegarOk").onclick = () => {
+  const porNombre = Object.fromEntries(Object.entries(C.FUNCIONES).map(([k, v]) => [v.toLowerCase(), k]));
+  const ya = new Set(M.participantes.map((p) => String(p.email).toLowerCase()));
+  let n = 0;
+  for (const linea of $("#txtPegar").value.split(/\r?\n/)) {
+    const [email, nombre, empresa, fun] = linea.split(/[;\t,]/).map((s) => (s || "").trim());
+    if (!email || !email.includes("@") || ya.has(email.toLowerCase())) continue;
+    const f = (fun || "").toLowerCase();
+    M.participantes.push({ email: email.toLowerCase(), nombre: nombre || "", empresa: empresa || "", funcion: C.FUNCIONES[f] ? f : porNombre[f] || "", rolHub: "auto" });
+    ya.add(email.toLowerCase()); n++;
+  }
+  $("#dlgPegar").close(); cambio(); toast(`${n} participantes agregados`);
+};
+
+// ── Archivo ─────────────────────────────────────────────
+function cargarJSON(txt) {
+  const j = JSON.parse(txt);
+  if (j.formato === "lc-matriz-accesos") M = j;
+  else if (j.formato === "lc-matriz-revit") M = C.unirRevit(M, j);  // export directo de Revit
+  else throw new Error("No es una matriz de accesos");
+  cambio(); toast("Matriz cargada");
+}
+$("#bImportar").onclick = () => $("#archivo").click();
+$("#archivo").onchange = async (e) => { const f = e.target.files[0]; if (f) try { cargarJSON(await f.text()); } catch (er) { alert(er.message); } e.target.value = ""; };
+document.addEventListener("dragover", (e) => e.preventDefault());
+document.addEventListener("drop", async (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) try { cargarJSON(await f.text()); } catch (er) { alert(er.message); } });
+$("#bExportar").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(M, null, 2)], { type: "application/json" }));
+  a.download = "matriz-accesos-" + (M.hub.slug || M.proyecto.nombre || "proyecto").replace(/[^\w-]+/g, "_") + ".json";
+  a.click();
+};
+$("#bImprimir").onclick = () => window.print();
+
+async function guardar() {
+  const copia = { ...M }; delete copia._archivo;
+  const r = await Host.guardar(copia);
+  M._archivo = (r && r.archivo) || M._archivo;
+  sucio = false; render();
+}
+$("#bGuardar").onclick = async () => { try { await guardar(); toast("Guardada en " + (M._archivo || "matriz-accesos.json")); } catch (e) { alert("No se pudo guardar: " + e.message); } };
+window.addEventListener("beforeunload", (e) => { if (servidor && sucio) e.preventDefault(); });
+
+// ── Enviar al hub ───────────────────────────────────────
+let previaHub = null;
+$("#hubCerrar").onclick = () => $("#dlgHub").close();
+
+// Llamada al hub; si falta el token, lo pide una vez y reintenta
+async function hub(method, path, body) {
+  try { return await Host.hub(method, path, body); }
+  catch (e) {
+    if (!e.sinToken) throw e;
+    const t = prompt("Pega tu token del BIM Hub (Perfil → Mis tokens). Se guarda cifrado en este equipo:");
+    if (!t) throw new Error("Sin token del hub");
+    await Host.token(t.trim());
+    return Host.hub(method, path, body);
+  }
+}
+const hubApi = {
+  call: (m, p, b) => hub(m, p, b),
+  subirPdf: (s, k) => Host.pdf(s, k).then((r) => r && r.kb),
+  subirJson: (s, k, o) => Host.json(s, k, o),
+};
+
+$("#bHub").onclick = async () => {
+  $("#hubEnviar").hidden = true;
+  const errores = C.validar(M).filter((a) => a.tipo === "error");
+  if (!servidor) {
+    $("#hubCuerpo").innerHTML = `<p>Desde el navegador no se puede publicar en el hub. Abre la matriz desde Revit
+      (pestaña <b>Life City BIM → Matriz de accesos</b>) o con el servidor local:</p>
+      <pre>node matriz.mjs abrir "ruta\\matriz-accesos.json"</pre>` + tablaRes(C.resumenHub(M));
+    return $("#dlgHub").showModal();
+  }
+  if (!M.hub.slug) { alert("Elige el proyecto del hub (sección Proyecto)."); return $("#pSlug").focus(); }
+  if (errores.length) { alert("Corrige primero:\n" + errores.map((a) => "• " + a.txt).join("\n")); return; }
+  $("#hubCuerpo").innerHTML = `<p class="meta">Consultando el hub…</p>`;
+  $("#dlgHub").showModal();
+  try {
+    await guardar();
+    const me = await hub("GET", "/api/me");
+    const p = (me.projects || []).find((x) => x.slug === M.hub.slug);
+    if (!p) throw new Error(`El proyecto "${M.hub.slug}" no está entre los tuyos en el hub`);
+    const { members } = await hub("GET", `/api/admin/projects/${M.hub.slug}/members`);
+    const base = (M.hub.url || "https://bim-hub-visor.lifecity.workers.dev").replace(/\/$/, "");
+    previaHub = { ...C.planHub(M, members), proyecto: p.name, link: `${base}/p/${p.share_id}` };
+    $("#hubCuerpo").innerHTML = `<p>Proyecto <b>${esc(p.name)}</b> · <a href="#" data-url="${esc(previaHub.link)}">${esc(previaHub.link)}</a></p>` + tablaPrevia(previaHub);
+    $("#hubEnviar").hidden = false;
+    $("#hubEnviar").textContent = previaHub.cambios ? "Enviar al hub" : "Subir solo el PDF";
+  } catch (e) { $("#hubCuerpo").innerHTML = `<p class="av-error">✖ ${esc(e.message)}</p>`; }
+};
+$("#hubEnviar").onclick = async () => {
+  const b = $("#hubEnviar"); const txt = b.textContent;
+  b.disabled = true; b.textContent = "Enviando…";
+  try {
+    const r = await C.enviarHub(M, hubApi, {
+      soloPdf: !previaHub.cambios,
+      antesDelPdf: async (m) => { M = m; await guardar(); document.body.classList.add("imprimiendo"); return M; },
+    });
+    M = r.matriz; await guardar();
+    $("#hubCuerpo").innerHTML = `<p>✔ Enviada.<br>${r.log.map(esc).join("<br>")}</p><p><a href="#" data-url="${esc(previaHub.link)}">Abrir el proyecto en el hub ↗</a></p>`;
+    b.hidden = true;
+  } catch (e) { $("#hubCuerpo").insertAdjacentHTML("beforeend", `<p class="av-error">✖ ${esc(e.message)}</p>`); }
+  document.body.classList.remove("imprimiendo");
+  b.disabled = false; b.textContent = txt;
+};
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[data-url]"); if (!a) return;
+  e.preventDefault(); (Host || HostNode).abrir(a.dataset.url);
+});
+function tablaRes(res) {
+  return `<table class="tabla-simple"><tr><th>Correo</th><th>Función</th><th>Rol</th></tr>` +
+    res.map((r) => `<tr><td>${esc(r.email)}</td><td>${esc(C.FUNCIONES[r.funcion] || "—")}</td><td>${C.ROLES_HUB[r.rol]}</td></tr>`).join("") + `</table>`;
+}
+function tablaPrevia(j) {
+  const etq = { nuevo: "➕ Nuevo (recibe invitación por correo)", rol: "↻ Cambia rol", funcion: "↻ Cambia función", igual: "= Sin cambios", conserva: "Propietario (se conserva)" };
+  let h = `<table class="tabla-simple"><tr><th>Correo</th><th>Hoy en el hub</th><th>Queda</th><th></th></tr>`;
+  h += j.plan.map((x) => `<tr><td>${esc(x.email)}</td><td>${x.antes ? esc(C.ROLES_HUB[x.antes.role] + " · " + (C.FUNCIONES[x.antes.funcion] || "sin función")) : "—"}</td>
+    <td>${esc(C.ROLES_HUB[x.rol] + " · " + (C.FUNCIONES[x.funcion] || "sin función"))}</td><td>${x.acciones.map((a) => etq[a] || a).join("<br>")}</td></tr>`).join("");
+  h += `</table>`;
+  if (j.fuera.length) h += `<p class="meta">En el hub pero no en la matriz (no se tocan): ${j.fuera.map(esc).join(", ")}</p>`;
+  h += `<p class="meta">Además: PDF de la matriz → plano <b>${C.HUB_DOC.numero} · ${C.HUB_DOC.nombre}</b> en el grupo «${C.HUB_DOC.grupo}», y copia del JSON.</p>`;
+  return h;
+}
+
+iniciar();
+</script>
+</body>
+</html>

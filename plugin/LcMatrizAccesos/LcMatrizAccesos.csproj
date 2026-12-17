@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Matriz de accesos · Revit 2025 y 2026.  dotnet build -c Release -p:RevitYear=2025  (o 2026) -->
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <AssemblyName>LcMatrizAccesos</AssemblyName>
+    <RootNamespace>LcMatrizAccesos</RootNamespace>
+    <Version>1.0.0</Version>
+    <RevitYear Condition="'$(RevitYear)' == ''">2025</RevitYear>
+    <!-- Revit 2025 = .NET 8 · Revit 2026 = .NET 10 (igual que BimHubPublisher) -->
+    <TargetFramework Condition="'$(RevitYear)' == '2025'">net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(RevitYear)' != '2025'">net10.0-windows</TargetFramework>
+    <RevitApiDir Condition="'$(RevitApiDir)' == ''">C:\Program Files\Autodesk\Revit $(RevitYear)\</RevitApiDir>
+    <OutputPath>bin\$(Configuration)\$(RevitYear)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
+    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="RevitAPI"><HintPath>$(RevitApiDir)RevitAPI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="RevitAPIUI"><HintPath>$(RevitApiDir)RevitAPIUI.dll</HintPath><Private>false</Private></Reference>
+    <!-- WebView2: se usa la copia que trae Revit (no se copia la DLL, evita choques de versión) -->
+    <Reference Include="Microsoft.Web.WebView2.Core"><HintPath>$(RevitApiDir)Microsoft.Web.WebView2.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Microsoft.Web.WebView2.Wpf"><HintPath>$(RevitApiDir)Microsoft.Web.WebView2.Wpf.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- Copia local de la página (se usa si no hay internet o GitHub no responde) -->
+  <ItemGroup>
+    <None Include="..\..\docs\index.html;..\..\docs\core.js" Link="web\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Copia a la carpeta de add-ins del usuario al compilar -->
+  <Target Name="DeployToRevit" AfterTargets="Build" Condition="'$(Deploy)' != 'false'">
+    <PropertyGroup>
+      <RevitAddinsDir>$(AppData)\Autodesk\Revit\Addins\$(RevitYear)\</RevitAddinsDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <DeployFiles Include="$(TargetDir)**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(RevitAddinsDir)LcMatrizAccesos\%(RecursiveDir)" SkipUnchangedFiles="true" ContinueOnError="WarnAndContinue" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\LcMatrizAccesos.addin" DestinationFolder="$(RevitAddinsDir)" ContinueOnError="WarnAndContinue" />
+    <Message Importance="high" Text="LcMatrizAccesos → Revit $(RevitYear): $(RevitAddinsDir)" />
+  </Target>
+
+</Project>

@@ -1,0 +1,13 @@
+{"formato":"lc-matriz-revit","version":1,
+ "proyecto":{"nombre":"Edificio Demo","numero":"LC-2026-014","cliente":"Constructora Demo","archivo":"ED_COORD_MEP","publicado":"2026-12-17T15:00:00Z","publicadoPor":"jbarona"},
+ "contenedores":[
+  {"id":"mod-ed-coord-mep","nombre":"Modelo ED_COORD_MEP","tipo":"modelo","disciplina":"coord"},
+  {"id":"mod-ed-arq","nombre":"Modelo ED_ARQ","tipo":"modelo","disciplina":"arq"},
+  {"id":"mod-ed-est","nombre":"Modelo ED_EST","tipo":"modelo","disciplina":"est"},
+  {"id":"mod-ed-hid","nombre":"Modelo ED_HID","tipo":"modelo","disciplina":"hid"},
+  {"id":"mod-ed-ele","nombre":"Modelo ED_ELE","tipo":"modelo","disciplina":"elec"},
+  {"id":"mod-ed-hvac","nombre":"Modelo ED_HVAC","tipo":"modelo","disciplina":"hvac"},
+  {"id":"pl-elec","nombre":"Planos Eléctrico","tipo":"planos","disciplina":"elec","detalle":"12 planos"},
+  {"id":"pl-hid","nombre":"Planos Hidrosanitario","tipo":"planos","disciplina":"hid"},
+  {"id":"pl-hvac","nombre":"Planos HVAC","tipo":"planos","disciplina":"hvac"}],
+ "usuariosRevit":["jbarona"]}
